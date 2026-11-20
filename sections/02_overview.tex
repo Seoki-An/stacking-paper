@@ -6,11 +6,13 @@ We decompose each stone mesh into convex components $\convex_{ij}$ and fit a dif
     \convex(q)=\{Rp+t\mid p\in\convex\},
     \qquad \object_i(q_i)=\bigcup_j\convex_{ij}(q_i).
 \end{equation*}
-We note that the union of these convex components can be nonconvex. The target $\target=\bigcup_j\target_j$ likewise consists of fixed convex components modeled by DSFs.
+The target $\target=\bigcup_j\target_j$ likewise consists of fixed convex components modeled by DSFs. 
+In both cases, the union of the convex components can be nonconvex.
 At regular contacts, DSFs provide the pose derivatives of signed distances, contact points, and normals used to refine the candidate pose~\cite{an2024riemannianmtd}.
 
-Bilevel pose optimization and simulation share a fitted geometry that can omit fine surface features. The larger features retained by the fit determine the modeled contact geometry and thus influence MCTS through the equilibrium residual and simulated disturbance response of each placement.
-In physical stacking experiments, we will test whether placements favored by these criteria remain stable under disturbances by comparing predicted and measured stone motion.
+Bilevel pose optimization and simulation share a fitted geometry. 
+Although omitted surface details can shift predicted contacts, we expect larger features retained by the fit to help MCTS distinguish placements that offer better support for subsequent stones. 
+We will test this expectation by comparing predicted and measured stone motion under disturbances.
 
 % Queue the pose-optimization figure on page 3 after the overview introduction.
 
@@ -32,12 +34,11 @@ The MDP is $\mdp=(\mathcal{S},\mathcal{A},\transition,\reward,\gamma)$, with dis
 \subsection{MCTS-Based Stacking Framework}
 
 Our framework uses MCTS to search placement sequences, integrating initial pose sampling, bilevel pose optimization, and simulation-based validation within each expansion (Fig.~\ref{fig:overview}).
-The search tree $\tree=(\nodes,\edges)$ is defined over the MDP.
+The search tree $\tree=(\nodes,\edges)$ is defined over the MDP $\mdp$.
 Each node $\node\in\nodes$ represents a state $\state(\node)$, and each edge $(\node,a)\in\edges$ represents an action and its transition to a child node.
 Let $\visit(\node)$ denote the number of completed evaluations and $Q(\node)$ the empirical mean of discounted returns backpropagated to that node.
 
 Each iteration balances value and exploration to select a path, expands and evaluates an action, then backpropagates its discounted return to update $Q$ and $\visit$.
-
 Expansion uses three modules (Fig.~\ref{fig:overview}): $\initpose$ proposes an object and initial pose $\hat{\action}_k=(i_{k+1},\hat q_{k+1})$, $\poseopt$ refines the pose, and $\simul$ determines feasibility, the settled successor state, and reward.
 The resulting flow is
 \begin{equation*}
@@ -51,5 +52,5 @@ The resulting flow is
 \end{equation*}
 Independent candidates follow this flow in parallel on the GPU, with bodywise ADMM also parallelizing contact force optimization within each structure (Sec.~\ref{sec:pose_optimization}).
 After search, we execute only the selected root action. 
-Once the stack settles, we update the state with the observed stone poses and use that state as the root of a new search for the next action (Sec.~\ref{sec:sequence_planning}). 
+Once the stacked structure settles, we update the state with the observed stone poses and use that state as the root of a new search for the next action (Sec.~\ref{sec:sequence_planning}). 
 This limits the accumulation of pose prediction errors across physical placements.

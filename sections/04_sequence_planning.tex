@@ -6,8 +6,9 @@ Candidate placements are sampled, refined, and evaluated using the modules intro
 \subsection{Batched Search Procedure}\label{sec:mcts}
 
 \noindent \textbf{Batched Selection.}
-During selection, the search follows the PUCT rule below when descending through evaluated, feasible children.
-Each colored path in Fig.~\ref{fig:overview} ends at a node selected for expansion. The corresponding request $b_j$ asks the sampler to propose a new placement from the state at that node.
+During selection, PUCT guides descent through evaluated, feasible children. 
+Progressive widening~\cite{couetoux2011continuousuct} uses completed visits to limit how many children a node may expand.
+When the search selects a node for expansion, descent stops there and a batch request $b_j$ asks the sampler to propose a new placement from that state (dashed boxes in Fig.~\ref{fig:overview}).
 For a child $\node$ reached by action $a$ from parent $\node_p$, we define the action prior over selectable child actions as
 \begin{equation*}
  P(\node_p,a)=\operatorname{softmax}_{a}\!\left(w_\object\rho_\object^{\mathrm{pre}}(a)-w_E e(a)\right),
@@ -21,11 +22,12 @@ Writing $N_{\node}=N(\node)$ and similarly for $Q,\hat N$, we adapt the Predicto
          {1+N_{\node}+\hat N_{\node}}.
     \label{eq:puct}
 \end{equation}
-Here $c>0$ controls exploration, and the first term is zero when its denominator vanishes. Temporary counts $\hat N$ reserve paths during batch selection and are cleared after backpropagation. Progressive widening~\cite{couetoux2011continuousuct} uses completed visits $N$ to expand the set of candidate placements.
+Here $c>0$ controls exploration, and the first term is zero when its denominator vanishes. 
+Temporary counts $\hat N$ reserve paths during batch selection and are cleared after backpropagation.
 
 \noindent \textbf{Parallel Expansion and Evaluation.}
 Requests (colored rows in Fig.~\ref{fig:overview}) are evaluated in parallel through $\initpose\to\poseopt\to\simul$.
-For each request, the sampler selects an object and an initial pose. Pose optimization refines that pose for target containment, height, clearance, and static equilibrium. For candidates that pass the equilibrium check, simulation predicts the settled successor state. The reward for a feasible transition accounts for the volume of the newly placed object inside the target at its settled pose (Sec.~\ref{sec:reward}).
+For each request, the sampler selects an object and an initial pose. Bilevel pose optimization refines that pose for target containment, height, clearance, and static equilibrium. For candidates that pass the equilibrium check, simulation predicts the settled successor state. The reward for a feasible transition accounts for the volume of the newly placed object inside the target at its settled pose (Sec.~\ref{sec:reward}).
 
 \noindent \textbf{Leaf Value Estimation and Backpropagation.}
 For nonterminal, feasible leaves, we replace rollouts with $\hat V(\node)=\hat r\sum_{j=0}^{\depth_{\node}-1}\gamma^j$, where $\depth_{\node}$ counts future placements in the estimate, capped by remaining search depth and inventory.
@@ -55,15 +57,18 @@ For object $i$, orientation $R$, and feasible planar location $\planar$, the sco
   =w_\text{s}\score_\text{s}+w_\text{f}\score_\text{f}
    +w_\text{b}\score_\text{b}-w_\text{h}\score_\text{h}-w_\text{d}\score_\text{d},
 \end{equation*}
-With positive weights, the score rewards predicted support fraction ($\score_\mathrm{s}$), unfilled layer area beneath the footprint ($\score_\mathrm{f}$), and boundary proximity ($\score_\mathrm{b}$), encouraging the stack to fill gaps and grow inward~\cite{menezes2021rocks}. It penalizes mean contact height ($\score_\mathrm{h}$) and the gap between consecutive footprints ($\score_\mathrm{d}$, zero for the first placement).
+With positive weights, the score rewards predicted support fraction ($\score_\mathrm{s}$), unfilled layer area beneath the footprint ($\score_\mathrm{f}$), and boundary proximity ($\score_\mathrm{b}$), encouraging placements that fill gaps and extend the stacked structure inward~\cite{menezes2021rocks}. 
+It penalizes mean contact height ($\score_\mathrm{h}$) and the gap between consecutive footprints ($\score_\mathrm{d}$, zero for the first placement).
 We retain top-scoring proposals and sample additional ones with higher probability at higher scores. Each candidate starts above the ground and stones beneath its footprint (Fig.~\ref{fig:score_map}(c)).
 % Root proposals also use XY/yaw mutations. Displacement is measured from the
 % initial pose, and height filtering uses the current construction level.
 % Equilibrium rejection before simulation is defined in Reward Design.
 
 \subsection{Simulation Module}\label{sec:simulation}
-To predict how the stack moves after release or under disturbance, we use GPU-accelerated subADMM~\cite{ji2025gpu} to solve the nonlinear complementarity problem for frictional contact at each time step.
-Bilevel pose optimization can converge to a local minimum of the objective defined on the fitted geometry with smoothed friction constraints. Even with a small equilibrium residual, the optimized pose alone does not predict settling after release or recovery from a disturbance. Starting from that pose, we simulate the motion of the stack on the same fitted geometry to evaluate both responses.
+To predict how the stacked structure moves after release or under disturbance, we use GPU-accelerated subADMM~\cite{ji2025gpu} to solve the nonlinear complementarity problem for frictional contact at each time step.
+Bilevel pose optimization can converge to a local minimum of the objective defined on the fitted geometry with smoothed friction constraints. 
+Even with a small equilibrium residual, the optimized pose alone does not predict settling after release or recovery from a disturbance. 
+Starting from that pose, we simulate the stacked structure using the same fitted geometry to evaluate both responses.
 At every search depth, $\simul$ first simulates the candidate for a fixed time duration while holding existing objects fixed, then resets velocities and simulates the entire structure.
 Settling requires a minimum time duration and sustained low kinetic energy; excessive accumulated motion or timeout causes rejection.
 
