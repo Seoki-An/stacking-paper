@@ -141,7 +141,7 @@ Stacking irregularly shaped objects into a freestanding structure of a prescribe
 To address these challenges, we propose a GPU-accelerated Monte Carlo Tree Search (MCTS) framework that integrates differentiable bilevel pose optimization and simulation-based validation to plan stacking sequences.
 Its multi-stage node expansion samples candidate placements and refines their poses through differentiable bilevel pose optimization.
 The lower level optimizes contact forces across the stacked structure, while the upper level uses differentiable support functions to compute pose gradients accounting for the target shape and the optimized force and torque equilibrium objective.
-Simulation then checks feasibility and evaluates the resulting structures to guide sequence search.
+Simulation then tests stability under disturbances and supplies the settled state from which MCTS explores subsequent placements.
 To accelerate repeated candidate evaluations, we parallelize contact force optimization within each structure using a bodywise formulation of the alternating direction method of multipliers (ADMM), while batching bilevel pose optimization and simulation across independent candidates on the GPU.
 We present preliminary stacking results for several target shapes in simulation and demonstrate the planner in an outdoor stone-stacking experiment.
 \end{abstract}

@@ -1,6 +1,6 @@
-\section{Sequence Planning via Parallel MCTS}\label{sec:sequence_planning}
+\section{Sequence Planning via GPU-Accelerated MCTS}\label{sec:sequence_planning}
 
-We explore placement sequences using batched MCTS with parallel candidate evaluation to account for effects on subsequent placements.
+At each iteration, MCTS evaluates a batch of candidate placements in parallel.
 Candidate placements are sampled, refined, and evaluated using the modules introduced in Sec.~\ref{sec:overview} (Fig.~\ref{fig:overview}).
 
 \subsection{Batched Search Procedure}\label{sec:mcts}
@@ -37,15 +37,17 @@ We propagate $r_{\node}+\gamma\hat V(\node)$, with incoming reward $r_{\node}$, 
 
 \noindent \textbf{Action Selection and Replanning.}
 Failed continuations can lower mean returns even when the search has found high-return feasible paths.
-We select the feasible root action maximizing $J(a)=(1-\beta)Q(\node_a)+\beta G(a)$, where $\beta\in[0,1]$ and $\node_a$ is the child reached by $a$. Among the deepest evaluated feasible paths from $\node_a$ within the search horizon, the best return is
+We select the feasible root action maximizing $J(a)=(1-\beta)Q(\node_a)+\beta G(a)$, where $\beta\in[0,1]$ and $\node_a$ is the child reached by $a$. 
+For evaluated feasible paths starting with $a$ within the search horizon, we define
 \begin{equation*}
  G(a)=\max_{(v_1,\ldots,v_m)}\sum_{t=1}^{m}\gamma^{t-1}r_{v_t},
 \end{equation*}
-with $v_1=\node_a$.
-The path return in $G(a)$ sums rewards from evaluated transitions and excludes the heuristic leaf estimate $\hat V$. If no feasible continuation exists, $m=1$ and $G(a)=r_{\node_a}$.
+where $v_1=\node_a$ and $m$ is the maximum number of placements on any such path.
+This return sums evaluated rewards and excludes $\hat V$.
+If no feasible continuation exists, we set $m=1$ and $G(a)=r_{\node_a}$.
 
 We execute the selected placement, then replan with the observed successor state as the new root.
-Figure~\ref{fig:mcts_example} illustrates the effect of tree search in one wall construction example. From the same inventory, MCTS placed 19 stones, while the greedy planner found no feasible continuation after 14.
+Figure~\ref{fig:mcts_example} compares tree search with greedy placement for wall construction.
 
 \input{figures/mcts_example.tex}
 
@@ -55,7 +57,7 @@ For object $i$, orientation $R$, and feasible planar location $\planar$, the sco
 \begin{equation*}
   \score(\planar\mid i,R)
   =w_\text{s}\score_\text{s}+w_\text{f}\score_\text{f}
-   +w_\text{b}\score_\text{b}-w_\text{h}\score_\text{h}-w_\text{d}\score_\text{d},
+   +w_\text{b}\score_\text{b}-w_\text{h}\score_\text{h}-w_\text{d}\score_\text{d}.
 \end{equation*}
 With positive weights, the score rewards predicted support fraction ($\score_\mathrm{s}$), unfilled layer area beneath the footprint ($\score_\mathrm{f}$), and boundary proximity ($\score_\mathrm{b}$), encouraging placements that fill gaps and extend the stacked structure inward~\cite{menezes2021rocks}. 
 It penalizes mean contact height ($\score_\mathrm{h}$) and the gap between consecutive footprints ($\score_\mathrm{d}$, zero for the first placement).
@@ -74,7 +76,7 @@ Settling requires a minimum time duration and sustained low kinetic energy; exce
 
 The settled scene defines $\state'=\transition(\state,\action)$.
 From rest in $\state'$, independent disturbance trials apply a force of magnitude $\alpha m_{i_{k+1}}g$ at the center of mass of the candidate for $\Delta t_f$, in $n_d$ evenly spaced horizontal directions ($\alpha>0$, gravitational acceleration $g$).
-With all objects dynamic, each trial must settle again without exceeding prescribed displacement limits relative to $\state'$; trials do not alter $\state'$.
+With all objects dynamic, the stacked structure must settle again in each trial without exceeding prescribed displacement limits relative to $\state'$; trials do not alter $\state'$.
 
 % Delay the float to place Fig. 6 at the top of the right column.
 \input{figures/initial_pose_sampling.tex}

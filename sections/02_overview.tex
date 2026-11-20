@@ -11,8 +11,8 @@ In both cases, the union of the convex components can be nonconvex.
 At regular contacts, DSFs provide the pose derivatives of signed distances, contact points, and normals used to refine the candidate pose~\cite{an2024riemannianmtd}.
 
 Bilevel pose optimization and simulation share a fitted geometry. 
-Although omitted surface details can shift predicted contacts, we expect larger features retained by the fit to help MCTS distinguish placements that offer better support for subsequent stones. 
-We will test this expectation by comparing predicted and measured stone motion under disturbances.
+Although omitted surface details can shift predicted contacts, we expect the retained large-scale features to help MCTS identify placements that better support later stones.
+In physical trials, we will qualitatively assess whether the planner can build stable structures using this approximation.
 
 % Queue the pose-optimization figure on page 3 after the overview introduction.
 
