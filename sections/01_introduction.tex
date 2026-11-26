@@ -25,7 +25,7 @@ Menezes et al.~\cite{menezes2021rocks} learn placement values reflecting future 
 
 We propose a GPU-accelerated Monte Carlo Tree Search (MCTS) framework that plans placement sequences for irregular stones.
 Within each expansion, bilevel pose optimization refines the candidate placement and GPU-accelerated subADMM simulation~\cite{ji2025gpu} evaluates the stability of the stacked structure.
-Figure~\ref{fig:preliminary_result} shows preliminary results for several target shapes in simulation and a stone structure built outdoors. For the outdoor experiment, we ran the planner on the CPU because CUDA was unavailable on the platform.
+Figure~\ref{fig:preliminary_result} shows preliminary results for several target shapes in simulation and a stone structure built outdoors.
 Figure~\ref{fig:overview} illustrates how MCTS uses the simulated configurations to compare subsequent placements.
 
 In our bilevel pose optimization, the lower level solves for shared contact forces across the stacked structure. 
