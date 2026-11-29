@@ -3,7 +3,7 @@
 Starting from the sampled pose $\hat q_{k+1}$, we refine the candidate placement by minimizing the sum of the geometric objective and the optimized physical objective.
 Figure~\ref{fig:pose_optimization} illustrates how the lower-level contact force solution guides the upper-level pose update.
 
-\subsection{Single Object Pose Optimization Problem}
+\subsection{Bilevel Pose Optimization Problem}
 
 Given $\state_k$, we solve
 \begin{IEEEeqnarray}{rCl}
@@ -68,26 +68,19 @@ Here, $\epsilon > 0$ is a smoothing parameter, $\mu_j$ is the friction coefficie
 
 \subsection{Lower-Level Optimization with ADMM}
 
-For fixed $q$, the lower-level problem is convex in $\lambda$.
-To apply bodywise ADMM~\cite{boyd2011distributed}, we introduce two local copies $\lambda_{j,1}$ and $\lambda_{j,2}$ per contact, one for each contacting body, including the ground.
-Both copies represent the same contact-force variable; the body Jacobians encode the opposite force directions.
-Collecting the incident copies for body $l$ into $\tilde\lambda_l$ gives
-\begin{IEEEeqnarray*}{rCl}
-  \min_{\tilde{\lambda},z}
-  &{\quad}&
-  w_\mathrm{eq}\sum_{l\in\placed_{k+1}}\|\mathbf e_l(q,\tilde\lambda_l)\|_W^2 \\
-  &&{}+\frac{w_\mathrm{cp}}{2}\sum_{j\in I_{i_{k+1}}}\sum_{s=1}^{2}\sd_j(q)^2\|\lambda_{j,s}\|^2 \\
-  &&{}+\sum_{j=1}^{n_c}\sum_{s=1}^{2}\left[\frac{w_\mathrm{reg}}{2}\|\lambda_{j,s}\|^2+\delta_{K_j}(z_{j,s})\right] \\
-  \mathrm{s.t.}
-  &{\quad}&
-  \lambda_{j,1} = \lambda_{j,2} = z_{j,1} = z_{j,2},
-  \qquad j = 1,\ldots,n_c.
-\end{IEEEeqnarray*}
-where $z_{j,s}$ are auxiliary variables and $\delta_{K_j}$ is the indicator of $K_j := \{\lambda\in\real^3\mid g_{\mathrm{cone},j}(q,\lambda)\leq0\}$.
-The factors $1/2$ avoid double-counting contact penalties, recovering~\eqref{eq:force_objective} at consensus.
-Each equilibrium residual uses only local copies, enabling parallel quadratic body updates coupled through contactwise consensus and dual updates.
-In the lifted formulation of~\eqref{eq:friction_cone}, friction updates reduce to simple closed-form projections onto a four-dimensional second-order cone (SOC). The lifting includes the fixed smoothing component $\sqrt{\epsilon}$.
-Using CUDA, we batch these body and contact updates across candidate structures, then evaluate gradients for upper-level pose refinement.
+At fixed $q$, each force shared by two stones enters both equilibrium residuals in~\eqref{eq:force_objective}, with opposite signs in their contact Jacobians.
+To separate the updates by body, we assign one copy of each contact force to each contacting body, including the ground.
+The local quadratic $f_l(\tilde\lambda_l)$ collects half of each incident contact penalty and, for stones, the equilibrium term.
+With auxiliary variables $z_{j,s}$ and friction sets $K_j$ from~\eqref{eq:friction_cone}, we solve
+\begin{equation*}
+\begin{aligned}
+  \min_{\tilde\lambda,z}\quad &\sum_{l\in\placed_{k+1}\cup\{i_0\}} f_l(\tilde\lambda_l)\\
+  \mathrm{s.t.}\quad &\lambda_{j,1}=\lambda_{j,2}=z_{j,1}=z_{j,2}\in K_j,\quad \forall j.
+\end{aligned}
+\end{equation*}
+ADMM~\cite{boyd2011distributed} updates the local forces in parallel and enforces agreement at each contact through consensus and dual updates.
+Lifting the friction constraint with $\sqrt{\epsilon}$ gives a closed-form four-dimensional second-order cone projection.
+The GPU batches these updates across candidate structures.
 
 \subsection{Upper-Level Optimization on SE(3)}
 

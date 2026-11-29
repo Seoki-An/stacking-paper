@@ -27,7 +27,10 @@ Temporary counts $\hat N$ reserve paths during batch selection and are cleared a
 
 \noindent \textbf{Parallel Expansion and Evaluation.}
 Requests (colored rows in Fig.~\ref{fig:overview}) are evaluated in parallel through $\initpose\to\poseopt\to\simul$.
-For each request, the sampler selects an object and an initial pose. Bilevel pose optimization refines that pose for target containment, height, clearance, and static equilibrium. For candidates that pass the equilibrium check, simulation predicts the settled successor state. The reward for a feasible transition accounts for the volume of the newly placed object inside the target at its settled pose (Sec.~\ref{sec:reward}).
+For each request, the sampler selects an object and an initial pose.
+Bilevel pose optimization refines that pose for target containment, height, clearance, and static equilibrium.
+For candidates that pass the equilibrium check, simulation predicts the settled successor state.
+The reward for a feasible transition accounts for the volume of the newly placed object inside the target at its settled pose (Sec.~\ref{sec:reward}).
 
 \noindent \textbf{Leaf Value Estimation and Backpropagation.}
 For nonterminal, feasible leaves, we replace rollouts with $\hat V(\node)=\hat r\sum_{j=0}^{\depth_{\node}-1}\gamma^j$, where $\depth_{\node}$ counts future placements in the estimate, capped by remaining search depth and inventory.
@@ -98,7 +101,8 @@ These voxel-estimated ratios reward target volume filling and containment. For f
 \end{split}
 \end{equation*}
 where $\phi_H(s)=\operatorname{Var}_\Omega(H_s)$ is the area-weighted variance of scene height over the target footprint $\Omega$, with empty cells assigned zero height.
-Loss of occupied volume within the target due to motion of previously placed objects is not subtracted. Failed transitions receive $r=-1$.
+The volume terms credit only the newly placed stone because simulation rejects excessive motion during settling and $D$ penalizes displacement of any stone during disturbance trials.
+Failed transitions receive $r=-1$.
 
 For pose-optimization residual forces $\mathbf f_l$ and torques $\boldsymbol\tau_l$ across all placed objects,
 \begin{equation*}
