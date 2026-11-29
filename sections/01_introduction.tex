@@ -47,7 +47,7 @@ In stacking, each candidate expansion requires contact force optimization, follo
 Within each stacked structure, bodywise ADMM updates local contact force copies in parallel and enforces agreement at shared contacts.
 Across candidates, we batch both bilevel pose optimization and simulation on the GPU.
 Our main contributions are as follows:
-\begin{itemize}[\setlength{\topsep}{2pt}\setlength{\parskip}{0pt}]
+\begin{itemize}
 \item A novel differentiable bilevel pose optimization formulation in which the candidate pose gradient accounts for both the geometric objective and force and torque equilibrium across the entire structure, a coupling absent from the prior stone-stacking methods discussed above.
 \item To our knowledge, the first MCTS planner for freestanding stacks of irregular stones that combines equilibrium-guided pose refinement with search from simulated settled states.
 \item GPU-accelerated MCTS evaluation through bodywise ADMM for parallel contact force optimization within each stacked structure and batched bilevel pose optimization and simulation across candidates.
