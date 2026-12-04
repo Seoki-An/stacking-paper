@@ -7,7 +7,7 @@ Candidate placements are sampled, refined, and evaluated using the modules intro
 
 \noindent \textbf{Batched Selection.}
 During selection, PUCT guides descent through evaluated, feasible children. 
-Progressive widening~\cite{couetoux2011continuousuct} uses completed visits to limit how many children a node may expand.
+Progressive widening~\cite{couetoux2011continuousuct} limits the number of children per node based on completed visits.
 When the search selects a node for expansion, descent stops there and a batch request $b_j$ asks the sampler to propose a new placement from that state (dashed boxes in Fig.~\ref{fig:overview}).
 For a child $\node$ reached by action $a$ from parent $\node_p$, we define the action prior over selectable child actions as
 \begin{equation*}

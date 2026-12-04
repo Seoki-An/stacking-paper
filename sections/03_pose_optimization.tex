@@ -90,7 +90,7 @@ The envelope theorem~\cite{carter2001matheconomics} gives
   \frac{df_\mathrm{phys}(q)}{dq} = \frac{\partial f_\mathrm{phys}(q, \lambda^*)}{\partial q} + \sum_{j=1}^{n_c} \nu^*_j \frac{\partial g_{\mathrm{cone},j}(q, \lambda^*_j)}{\partial q}
 \end{equation*}
 where $\nu^*_j$ is the optimal dual variable for the $j$-th friction cone constraint.
-Using this gradient, we optimize the placement pose $q$ on $\SE(3)$ using a Riemannian trust-region method~\cite{absil2007trust} with a BFGS Hessian approximation~\cite{huang2018riemannianbfgs}.
+We add the gradient of $f_\mathrm{geo}$ and refine $q$ on $\SE(3)$ using a Riemannian trust-region method~\cite{absil2007trust} with a BFGS Hessian approximation~\cite{huang2018riemannianbfgs}.
 We warm-start each homotopy stage from the preceding pose, hold the objective weights fixed within each stage, and progressively reduce $w_\mathrm{reg}$ to limit regularization-induced equilibrium residuals.
 
 % \begin{figure}[t]

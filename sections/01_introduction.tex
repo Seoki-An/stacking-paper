@@ -33,7 +33,7 @@ Figure~\ref{fig:preliminary_result} shows preliminary results for several target
 Figure~\ref{fig:overview} illustrates how MCTS uses the simulated configurations to compare subsequent placements.
 
 In our bilevel pose optimization, the lower level solves for shared contact forces across the structure.
-The upper level combines the optimized physical objective with a geometric objective that encourages dense filling through low placements within the target and penalizes interpenetration.
+The upper level adds a geometric objective that favors low placements inside the target for dense filling and penalizes interpenetration.
 Differentiable support functions (DSFs)~\cite{lee2023uncertain,an2024riemannianmtd} provide the contact geometry derivatives used to refine the candidate pose.
 This extends contact-aware manipulation and grasp optimization~\cite{lee2025contactfactorgraph,zurbrugg2025graspqp,chen2025bodex} to the coupled equilibrium of stacked stones.
 BODex~\cite{chen2025bodex} uses coarse-stage finite differences and holds link-frame contact coordinates fixed during fine-stage differentiation, whereas we differentiate DSF contact geometry.
