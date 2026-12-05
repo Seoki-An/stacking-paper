@@ -130,10 +130,10 @@
 \begin{abstract}
 Stacking irregularly shaped objects into a freestanding structure of a prescribed target shape is challenging because each placement changes both occupied space and contact force distribution throughout the structure, potentially affecting structural stability. Even a currently stable placement can restrict subsequent placements, limiting how closely the completed structure approximates the target shape.
 To address these challenges, we propose a GPU-accelerated Monte Carlo Tree Search (MCTS) framework that samples candidate placements, refines them through differentiable bilevel pose optimization, and validates them in simulation.
-The lower level optimizes contact forces across the stacked structure, while the upper level uses differentiable support functions to compute pose gradients accounting for the target shape and the optimized force and torque equilibrium objective.
+The lower level optimizes contact forces across the structure, while the upper level uses pose gradients derived from differentiable support functions to refine the placement for target containment and equilibrium across all stacked objects.
 Simulation then tests stability under disturbances and supplies the settled state from which MCTS explores subsequent placements.
 To accelerate repeated candidate evaluations, we parallelize contact force optimization within each structure using a bodywise formulation of the alternating direction method of multipliers (ADMM), while batching bilevel pose optimization and simulation across independent candidates on the GPU.
-We present preliminary results for several target shapes in simulation and use the planner to build a freestanding structure of 35 stones in an outdoor experiment.
+We present preliminary results for several target shapes in simulation and use the planner to build a freestanding structure of 35 irregular stones in an outdoor experiment.
 \end{abstract}
 
 \IEEEpeerreviewmaketitle
