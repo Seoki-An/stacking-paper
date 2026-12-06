@@ -10,7 +10,7 @@ We minimize unfilled target volume subject to physical feasibility:
 c_\text{phys}(q_1,\cdots,q_n)=0. \nonumber
 \end{gather}
 where $\object_i(q_i)\subset\real^3$ is the region occupied by object $i$ at pose $q_i\in\SE(3)$, $\vol(\cdot)$ denotes volume, and $c_\text{phys}=0$ represents stability and non-interpenetration constraints.
-Constructing such a structure also requires selecting objects, determining which objects support one another, and deciding in what order to place them.
+Construction also requires choosing which objects to use, which objects support one another, and in what order to place them.
 Each placement changes the remaining inventory, available space, and support for subsequent objects, so a currently stable placement may limit how much of the target volume the completed structure occupies.
 These interdependent choices make sequence planning combinatorial, and selecting even the next stone and its pose can require repeated physics simulations~\cite{furrer2017stacking}.
 Together, these factors make an exhaustive search for an optimal placement sequence impractical for freestanding wall construction.
@@ -28,8 +28,7 @@ Chabal et al.~\cite{chabal2022assembly} plan block assembly sequences using Mont
 However, these constraints do not model how changes in contact geometry redistribute forces throughout a stack of irregular stones.
 
 We propose a GPU-accelerated MCTS framework for irregular stone stacking.
-Within each expansion, bilevel pose optimization refines the candidate pose using gradients that capture how changes in contact geometry affect force and torque balance across the stacked structure.
-GPU-accelerated subADMM simulation~\cite{ji2025gpu} then evaluates the stability of the resulting structure.
+In each expansion, bilevel pose optimization refines the candidate pose under whole-structure equilibrium constraints, and GPU-accelerated subADMM simulation~\cite{ji2025gpu} evaluates the stability of the resulting structure.
 Figure~\ref{fig:preliminary_result} shows preliminary results for several target shapes in simulation and a stone structure built outdoors.
 Figure~\ref{fig:overview} illustrates how MCTS uses the simulated configurations to compare subsequent placements.
 
@@ -39,15 +38,16 @@ Differentiable support functions (DSFs)~\cite{lee2023uncertain,an2024riemannianm
 This extends contact-aware manipulation and grasp optimization~\cite{lee2025contactfactorgraph,zurbrugg2025graspqp,chen2025bodex} to the coupled equilibrium of stacked stones.
 BODex~\cite{chen2025bodex} uses coarse-stage finite differences and holds link-frame contact coordinates fixed during fine-stage differentiation, whereas we differentiate DSF contact geometry.
 
+For each candidate placement, we first simulate the stacked structure to check whether it settles without excessive motion.
 Prior work ranks placements by how long the wall withstands simulated shaking~\cite{liu2023stability}.
-Similarly, we apply a horizontal force to the newly placed stone in simulation and assess whether the entire structure settles again within prescribed displacement limits.
+On the other hand, from the settled configuration, we perturb the newly placed stone with a force of fixed duration in several horizontal directions, one per trial.
+The maximum displacement across all stones and trials gives MCTS a measure of disturbance sensitivity without requiring a shake test to failure for each placement.
 
 Like PMBS~\cite{huang2022pmbs} for clutter retrieval, we batch simulations across MCTS branches.
-For stone stacking, we extend this parallelism to bilevel pose optimization, refining candidate placements in parallel on the GPU before simulating frictional contact.
-Within each candidate structure, bodywise ADMM further parallelizes contact force updates across stones.
+For stone stacking, we extend this parallelism to bilevel pose optimization across candidates on the GPU and use bodywise ADMM to parallelize contact force updates within each structure.
 Our main contributions are as follows:
 \begin{itemize}
-\item A novel differentiable bilevel pose optimization formulation in which the candidate pose gradient accounts for both the geometric objective and force and torque equilibrium across the entire structure.
-\item An MCTS planner for freestanding irregular stone stacks that uses bilevel pose optimization to guide tree expansion toward placements consistent with target geometry and structural equilibrium, making it practical to seek an optimal placement sequence for filling the target volume.
-\item GPU-accelerated MCTS evaluation through bodywise ADMM for parallel contact force optimization within each stacked structure and batched bilevel pose optimization and simulation across candidates.
+\item A novel differentiable bilevel pose optimization formulation whose pose gradient accounts for the geometric objective and force and torque equilibrium across the entire structure.
+\item An MCTS planner that extends prior work on freestanding irregular stone stacking through explicit sequence search guided by bilevel pose optimization, assessing which subsequent placements remain feasible after each choice and how much target volume they fill.
+\item GPU-accelerated MCTS evaluation combining bodywise ADMM for parallel contact force optimization within each structure with batched bilevel pose optimization and simulation across candidates.
 \end{itemize}
